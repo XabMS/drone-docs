@@ -112,7 +112,7 @@ Estados: **Mitigado** (control existente suficiente), **Abierto** (hay un requis
 | ID | Controles que ya existen | Hueco | Estado | Requisitos |
 | --- | --- | --- | --- | --- |
 | TH-01 | WireGuard entre GCS y companion (DOC-06 §4) | Detrás del companion nada autentica; PX4 no firma MAVLink (hallazgo 2); PX4 acepta terminación y desarme forzado desde cualquier origen (hallazgo 3) | Abierto | SR-SEC-001, 002, 003 |
-| TH-02 | WireGuard rechaza repeticiones en tránsito. Una sola apertura por suelta, sin reintentos | Sin identificador ni caducidad a nivel de aplicación | Abierto | SR-SEC-005 |
+| TH-02 | WireGuard rechaza repeticiones en tránsito. Una sola apertura por suelta, sin reintentos | La confirmación lleva el hash de la zona y solo vale mientras se espera, pero no hay identificador único por suelta ni caducidad propia | Abierto | SR-SEC-005 |
 | TH-03 | Failsafe de C2 con RTL (AR-013); FC-04 es Mayor | Ninguno adicional: el efecto es seguro | Aceptado. Un inhibidor no cambia FC-04 |  |
 | TH-04 | ADR-001, `drop_guard`, FTS, vigilancia de consigna (SR-MSN-011-D) | La confirmación del piloto no llega a PX4 (hallazgo 1); MAVLink local sin filtro; sin endurecimiento del companion | Aceptado temporalmente en SR-SEC-004 (ADR-010); abierto en el resto | SR-SEC-004, 006, 007, 008 |
 | TH-05 | Solo `drop_guard` | Cualquier publicador DDS local puede mandar `vehicle_command` | Aceptado temporalmente en SR-SEC-004 (ADR-010); abierto en SR-SEC-006 | SR-SEC-004, 006 |

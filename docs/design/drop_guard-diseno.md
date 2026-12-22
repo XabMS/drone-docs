@@ -1,6 +1,6 @@
 # drop\_guard: diseño del módulo PX4 (borrador v0.1)
 
-Sep 25, 2026 · @Xabier
+Sep 25, 2026 · @Xabier · estado de la implementación revisado el 22/12/2026
 
 ## 1. Propósito y enfoque
 
@@ -128,7 +128,7 @@ En DESARMADO los parámetros se pueden cambiar y la apertura se deniega (NOT\_AR
 
 PX4 no impide cambiar un parámetro con el dron armado, así que `drop_guard` captura una copia de DG\_\* al armar y usa solo esa copia hasta el desarmado. Cualquier fallo del propio módulo acaba en "no se abre".
 
-**Validación al armar:** DG\_ALT\_MIN < DG\_ALT\_MAX, con una banda más ancha que 2 × DG\_EPV\_MAX (si no, quedaría vacía al recortarla y la suelta nunca se autorizaría); radio, límites de incertidumbre y latitud/longitud dentro de rango y finitos; y payload\_deliverer desactivado (PD\_GRIPPER\_EN = 0), para que no haya dos módulos atendiendo la misma orden.
+**Validación al armar:** DG\_ALT\_MIN < DG\_ALT\_MAX, con una banda más ancha que 2 × DG\_EPV\_MAX (si no, quedaría vacía al recortarla y la suelta nunca se autorizaría); radio, límites de incertidumbre y latitud/longitud dentro de rango y finitos. Que payload\_deliverer no atienda la misma orden se garantiza en compilación: los dos módulos no pueden compilarse juntos.
 
 | Situación | Comportamiento | Evidencia |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ PX4 no impide cambiar un parámetro con el dron armado, así que `drop_guard` ca
 | Posición antigua, no válida o con NaN | Deniega (POS\_STALE / POS\_INVALID) | Ack + estado |
 | Incertidumbre alta (p. ej. GNSS degradado) | Deniega (EPH\_HIGH / EPV\_HIGH) | Ack + estado |
 | DG\_ENABLE = 0 | Deniega siempre; el MSN bloquea el inicio de la misión al leer el estado | SR-MSN-002/003 |
-| PD\_GRIPPER\_EN = 1 | ARMADO\_FALLO; el MSN bloquea el inicio de la misión | Estado |
+| payload\_deliverer compilado a la vez que drop\_guard | El firmware no compila | Kconfig y `#error` |
 | drop\_guard no arranca o se cuelga | Nadie publica COMMAND\_RELEASE: la carga queda retenida (SR-PLD-003); el MSN detecta la falta de `drop_guard_status` | health\_monitor |
 | Arranque de la FMU | El servo queda en su valor de desarmado, configurado como cerrado | Configuración de salidas |
 
@@ -164,7 +164,7 @@ La lógica de decisión va en una clase C++ pura, sin dependencias de PX4, para 
 
 ## 6. Requisitos de ítem y verificación
 
-Diez requisitos de ítem trazados sobre todo a SR-FMS-007 y SR-PLD-003 (y dos a SR-PLD-004 y SR-MSN-010). Todos se verifican con tests unitarios de la lógica y, los de comportamiento, también en SITL.
+Once requisitos de ítem trazados sobre todo a SR-FMS-007 y SR-PLD-003 (y dos a SR-PLD-004 y SR-MSN-010). Todos se verifican con tests unitarios de la lógica y, los de comportamiento, también en SITL.
 
 | ID | Requisito | Padre | Verificación |
 | --- | --- | --- | --- |
@@ -174,10 +174,11 @@ Diez requisitos de ítem trazados sobre todo a SR-FMS-007 y SR-PLD-003 (y dos a 
 | IR-DG-004 | La altura relativa estará entre DG\_ALT\_MIN + epv y DG\_ALT\_MAX − epv para autorizar. | SR-FMS-007 | Test unitario (límites) |
 | IR-DG-005 | Una posición no válida, con valores no finitos o más antigua que DG\_POS\_TOUT denegará la apertura. | SR-FMS-007 | Test unitario + SIM-22 |
 | IR-DG-006 | drop\_guard capturará DG\_\* al armar e ignorará sus cambios hasta el desarmado. | SR-FMS-007 | Test unitario + SIM-21 |
-| IR-DG-007 | Unos parámetros no válidos al armar, o PD\_GRIPPER\_EN = 1, dejarán el módulo en ARMADO\_FALLO. | SR-FMS-007 | Test unitario |
+| IR-DG-007 | Unos parámetros no válidos al armar dejarán el módulo en ARMADO\_FALLO, y drop\_guard no podrá compilarse junto a payload\_deliverer. | SR-FMS-007 | Test unitario + compilación |
 | IR-DG-008 | Cada rechazo se confirmará con DENIED y el motivo en result\_param2. | SR-PLD-004 | Test unitario + SIM-06 |
 | IR-DG-009 | drop\_guard publicará `drop_guard_status` al menos a 5 Hz. | SR-MSN-010 (vigilancia) | SITL |
 | IR-DG-010 | Sin autorización explícita no se publicará ninguna orden de apertura, incluido el arranque. | SR-PLD-003 | Revisión de código + SITL |
+| IR-DG-011 | drop\_guard publicará COMMAND\_GRAB al arrancar y en cada armado. | SR-PLD-003 | Revisión de código + SITL |
 
 **Casos de test unitario mínimos:** justo en el borde del radio con eph = 0 y con eph > 0; bordes inferior y superior de la banda de altura; latitud NaN; posición caducada por 1 ms; home no válido; DG\_ALT\_MIN ≥ DG\_ALT\_MAX; cambio de parámetro con el dron armado; zona cruzando el meridiano 0 (Toulouse está cerca) y longitud negativa (Donostia).
 
@@ -185,22 +186,24 @@ Diez requisitos de ítem trazados sobre todo a SR-FMS-007 y SR-PLD-003 (y dos a 
 
 **Escenarios nuevos para DOC-10:** SIM-21, cambio de DG\_\* en vuelo: la zona original sigue vigente. SIM-22, degradación del GNSS al llegar a la zona: suelta denegada con EPH\_HIGH.
 
-**Estado de la implementación (25/09/2026):** `DropGuardLogic` implementada en C++17 con 38 tests unitarios. Todos pasan, con 100 % de sentencias (104/104), ramas (142/142) y decisiones (36/36), sin errores con AddressSanitizer y UBSan, y sin avisos con `-Wall -Wextra -Wpedantic -Werror -Wconversion -Wfloat-equal`. Cubre IR-DG-003 a IR-DG-007 a nivel de lógica. Pendiente: el módulo `DropGuard` que la conecta con uORB (IR-DG-001, 002, 008, 009, 010) y los escenarios SITL.
+**Estado de la implementación (25/09/2026):** `DropGuardLogic` implementada en C++17 con 38 tests unitarios. Todos pasan, con 100 % de sentencias (104/104), ramas (142/142) y decisiones (36/36), sin errores con AddressSanitizer y UBSan, y sin avisos con `-Wall -Wextra -Wpedantic -Werror -Wconversion -Wfloat-equal`. Cubre IR-DG-003 a IR-DG-007 a nivel de lógica. El módulo `DropGuard` que la conecta con uORB (IR-DG-001, 002, 008 a 011) se describe a continuación.
 
 **Módulo DropGuard implementado sobre PX4 v1.17.0 (25/09/2026).** Parche de 15 ficheros que aplica limpio sobre la etiqueta. Compila sin avisos en SITL. Prueba de integración en SITL con SIH (6 casos, 4 ejecuciones): 23/24 comprobaciones correctas. El único fallo fue un COMMAND\_ACK que no llegó al script de prueba, aunque el log confirma que drop\_guard autorizó; no se repitió. Por eso `payload_manager` debe confirmar la suelta con `drop_guard_status` y el sensor de carga, no solo con el ack.
 
+**Verificación posterior:** `sitl_drop_guard_test.py` pasó 6/6 casos en el portátil el 29/09/2026, y SIM-06 comprueba el veto fuera de zona cada noche en `drone-sim`. SIM-21 y SIM-22 siguen sin implementar.
+
 **Hallazgos en el código de PX4 v1.17 que cambian el diseño:**
 
-- `FunctionGripper` arranca con el valor de "abierto" hasta recibir el primer mensaje `gripper`. Nuevo requisito IR-DG-011: drop\_guard publica COMMAND\_GRAB al arrancar y en cada armado.
+- `FunctionGripper` arranca con el valor de "abierto" hasta recibir el primer mensaje `gripper`. De ahí sale IR-DG-011.
 - `PD_GRIPPER_EN` no existe: payload\_deliverer se arranca siempre si está compilado. La exclusión se hace en compilación (Kconfig `depends on !MODULES_PAYLOAD_DELIVERER` y un `#error`), y el script de arranque llama a `drop_guard start`.
 - commander ignora DO\_GRIPPER y navigator no espera el ack, así que no hay respuestas en conflicto.
 - El `px4_msgs` oficial no incluye DropGuardStatus: el workspace ROS 2 debe generar `px4_msgs` desde el `msg/` del fork.
 
 ## 7. Puntos abiertos
 
-- [ ] Comprobar que, con payload\_deliverer desactivado, la función de salida Gripper sigue atendiendo el tópico `gripper` publicado por otro módulo.
-- [ ] Comprobar cómo trata commander un VEHICLE\_CMD\_DO\_GRIPPER (que no responda "no soportado" en paralelo al ack de drop\_guard).
+- [x] La función de salida Gripper atiende el tópico `gripper` sea cual sea el módulo que lo publica (`FunctionGripper.hpp`). El movimiento del servo no se ha probado: SIH no lo simula.
+- [x] commander ignora VEHICLE\_CMD\_DO\_GRIPPER y no responde en paralelo al ack de drop\_guard.
 - [ ] Fijar los valores de DG\_EPH\_MAX y DG\_EPV\_MAX con datos del M10 en vuelo (el umbral de precisión pendiente en el ICD).
-- [ ] Decidir el algoritmo de DG\_ZONE\_HASH (p. ej. CRC32 de los parámetros de la zona) y dónde lo ve el piloto en QGroundControl.
+- [x] DG\_ZONE\_HASH es el CRC32 del identificador, centro, radio y banda de altura de la zona (`drop_zone_hash` en `drone_core`). El piloto lo recibe por STATUSTEXT.
 - [ ] Elegir el mecanismo de la autorización con caducidad (desafío-respuesta con HMAC o segundo canal físico) antes de la condición de ADR-010; comprobar si PX4 trae una librería criptográfica reutilizable.
 - [ ] Polígono en lugar de círculo en una versión posterior, si las zonas de suelta reales lo piden.

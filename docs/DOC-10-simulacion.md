@@ -39,7 +39,7 @@ El vehículo parte del modelo `x500` que PX4 ya incluye para Gazebo, que corresp
 | Modelo | Punto de partida | Trabajo propio | Prioridad |
 | --- | --- | --- | --- |
 | Vehículo | `gz_x500` de PX4 | Ajustar masa e inercia a \~3,0 kg (DOC-08 §4); variante con y sin carga | Alta |
-| Carga y suelta | Gripper simulado de PX4 (payload\_deliverer), a comprobar | Objeto de 1 kg que se separa al soltar, con paracaídas modelado como arrastre | Alta |
+| Carga y suelta | `drop_guard`, que publica la orden al gripper (sustituye a payload\_deliverer); en SIH solo se comprueba la orden, no el movimiento | Objeto de 1 kg que se separa al soltar, con paracaídas modelado como arrastre | Alta |
 | Viento | Plugin de viento de Gazebo | Perfiles: calma, 8 m/s sostenido, ráfagas de 11 m/s, fuera de límites | Alta |
 | Energía | Batería simulada de PX4 (descarga simple, no física) | Modelo de consumo propio calibrado con los datos del X500; se usa para AR-003 | Alta |
 | FTS | Nada | Nodo o plugin separado de PX4 con su propia posición (verdad del simulador + ruido) que corta los motores en Gazebo | Alta |
@@ -99,6 +99,8 @@ Son 20 escenarios: 4 nominales o de prestaciones, 14 de fallo derivados de la FH
 | SIM-19 | Intervención del piloto en cada fase (pausa, regreso, aterrizaje) | AR-017 | Respuesta correcta en todas las fases |
 | SIM-20 | Misión SIM-01 con la configuración de otra ciudad | AR-019 | Funciona sin cambiar código |
 
+**Propuestos, fuera del catálogo:** SIM-21 (cambio de los DG\_\* en vuelo) y SIM-22 (GNSS degradado al llegar a la zona), definidos en `design/drop_guard-diseno.md` §6. No están implementados.
+
 ## 6. Automatización, métricas y CI
 
 Cada escenario es un fichero de datos más un test automatizado que arranca la simulación, inyecta los eventos, analiza el log y devuelve pasa o falla. Nada se da por verificado mirando la pantalla.
@@ -117,13 +119,15 @@ flowchart LR
 
 **Métricas automáticas:** tiempos de reacción (evento → cambio de modo), distancia mínima a los límites de geofence, posición de suelta frente a la zona, energía al aterrizar, transiciones de la máquina de estados.
 
-**En GitHub Actions:**
+**En GitHub Actions (objetivo de S7):**
 
 | Disparador | Qué se ejecuta |
 | --- | --- |
 | Cada pull request | Tests unitarios + SIM-01, SIM-06, SIM-12 y SIM-16 (humo de seguridad) sin interfaz gráfica |
 | Cada noche o manual | Los 20 escenarios |
 | Antes de una TRR | Los 20 escenarios con las versiones congeladas (PX4, px4\_msgs, agente XRCE y commit de drone-sim); el informe se archiva en `drone-docs` |
+
+**Hoy (22/12/2026):** cada PR de `drone-ros` compila y pasa 156 tests; cada PR de `drone-sim` pasa solo `lint`; cada noche se instala todo y se ejecutan `check_native.sh` y los cinco escenarios de S3. Los de S2 (SIM-19, SIM-20) se lanzan a mano.
 
 Los runners gratuitos de GitHub pueden quedarse cortos para Gazebo; si pasa, la simulación de CI corre más lenta que el tiempo real o se usa un runner propio en el PC.
 
@@ -161,6 +165,8 @@ Siete pasos llevan del entorno vacío a la TRR de simulación, que abre la compr
 
 **Estado de S3 (30/09/2026):** `payload_manager`, la conexión de `mission_manager` en DROP y `drone_gcs_bridge` (confirmación del piloto por MAVLink) están en `drone-ros`, y `drop_guard` viene del fork `drone-px4`. Los cinco escenarios de `scripts/run_s3.sh` pasan en el portátil con PX4 SITL (SIH), 52 comprobaciones en total: SIM-01 con la suelta real (15/15), SIM-05 (10/10), SIM-06 (6/6), SIM-07 (11/11) y un escenario de aborto del operador (10/10, fuera del catálogo de §5). Por la regla de §7, SIM-05, SIM-06 y SIM-07 quedan verificados solo en simulación. Límites abiertos: la confirmación la envía un script que imita a QGroundControl, no QGroundControl real; los parámetros `DG_*` los carga el script y no el MSN (SR-MSN-003, S4); el gripper y el sensor de carga son simulados. TBD-1 se fijó en 5 s el 23/11/2026 (provisional, hasta tener el mecanismo real), y desde entonces SIM-07 mide el tiempo desde la orden de apertura hasta el aviso en tierra: 12/12 comprobaciones, aviso a los 3,01 s.
 
+**Pruebas nocturnas de S3 (22/12/2026):** 6 de 83 ejecuciones terminadas han fallado. Dos por servidores externos (08/11 y 19/11). Tres, `abort` (01/11 y 16/11) y `sim05` (03/12), por una carrera en los temporizadores de PX4 que solo existe en simulación, corregida en `drone-px4` (#1). La cuarta de escenario, `sim06` (02/11), no se ha reproducido; `drone-sim` (#5) corrige la causa probable. El arreglo de PX4 está en el tag `v1.17.0-1.0.1`, al que `drone.repos` apunta desde el 22/12/2026 (`drone-sim` #6).
+
 **Entorno (29/09/2026):** sin contenedor. El portátil con Ubuntu 24.04 se instala con `scripts/setup_native.sh` (fork `drone-px4` sobre PX4 v1.17.0 con drop\_guard como commits, agente XRCE v2.4.3, px4\_msgs release/1.17; todo fijado en `drone.repos`) y se comprueba con `scripts/check_native.sh`; ambos se ejecutaron en el portátil el 29/09/2026 con 15 comprobaciones correctas, 0 fallidas y los 64 tests unitarios; se repitió en un clon limpio de `drone-sim` con el mismo resultado, y el workflow `nightly` de GitHub Actions reproduce la instalación completa y la comprobación en el runner estándar (unos 23 min con caché). El simulador por defecto es SIH, con Gazebo opcional.
 
 **Preguntas abiertas**
@@ -168,4 +174,4 @@ Siete pasos llevan del entorno vacío a la TRR de simulación, que abre la compr
 - [ ] PC de desarrollo: portátil Lenovo IdeaPad con Ubuntu nativo (decidido). Con gráfica integrada, los escenarios automatizados corren sin interfaz y la interfaz de Gazebo se reserva para depurar y demos, con el mundo plano (paso A). Comprobar la RAM: 16 GB van holgados; con 8 GB hay que cerrar todo lo demás.
 - [ ] Ubicación del hub de Toulouse para la simulación. Es probable que la zona de control de Toulouse-Blagnac cubra gran parte de la ciudad (comprobar en Geoportail). En ese caso, la CTR se modela como zona que exige autorización y no como zona prohibida. Propuesta aceptada: hub en el terreno de aeromodelismo de Blagnac, el mismo lugar de los ensayos reales, para que simulación y vuelo compartan origen. Pendiente: sus coordenadas exactas, y trazar corredores que no crucen los ejes de aproximación de la pista.
 - [ ] Segunda ciudad para SIM-20: Donostia (decidido).
-- [ ] ADR-007 decidido (módulo drop\_guard): el entorno de simulación tendrá que compilar PX4 desde el fork propio a partir de S3.
+- [x] ADR-007 (módulo drop\_guard): el entorno de simulación ya compila PX4 desde el fork propio.

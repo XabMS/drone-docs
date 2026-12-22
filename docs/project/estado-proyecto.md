@@ -1,6 +1,7 @@
 # Dron de reparto urbano (ROS 2 + PX4): estado
 
-Documento vivo principal: https://claude.ai/code/artifact/957a1dd0-7d9d-44a2-b4a6-64dd19e73c6d (pestañas: principal, "DOC-09 Planes", "DOC-03 Requisitos", "DOC-05 Arquitectura", "DOC-08 Hardware", "DOC-10 Simulación", "DOC-06 ICD", "drop_guard (diseño)")
+Fuente de verdad: los documentos de este repo (`docs/`). Última revisión contra el código: 22/12/2026
+Copia histórica en Claude Docs, congelada el 29/09/2026: https://claude.ai/code/artifact/957a1dd0-7d9d-44a2-b4a6-64dd19e73c6d (pestañas: principal, "DOC-09 Planes", "DOC-03 Requisitos", "DOC-05 Arquitectura", "DOC-08 Hardware", "DOC-10 Simulación", "DOC-06 ICD", "drop_guard (diseño)")
 Código (29/09/2026): repos en GitHub (cuenta XabMS): drone-ros (paquetes ROS 2, ops/, missions/), drone-px4 (fork de PX4, rama drone), drone-sim (instalación nativa, drone.repos, pruebas, legacy/ con lo del contenedor), drone-docs (esta documentación). Sustituyen a drone-sim.zip y a la carpeta ~/drone-sim
 Handoff de organización Git/GitHub: project/HANDOFF_git_github.md (ejecutado; histórico)
 
@@ -19,8 +20,8 @@ Handoff de organización Git/GitHub: project/HANDOFF_git_github.md (ejecutado; h
 - PX4 v1.17.0 (última estable a 25/09/2026) + px4_msgs release/1.17; la doc dice "PX4 v1.17" (corregido el 29/09/2026 donde ponía v1.15+)
 - Sin contenedor (decidido 29/09/2026): entorno de simulación en instalación nativa, solo soportada en Ubuntu 24.04 (ROS 2 Jazzy). Se usa el portátil Lenovo IdeaPad con Ubuntu 24.04 (gráfica integrada → headless, SIH por defecto). PC Fedora (RX 7600) descartado por ahora por no ser plataforma soportada de Jazzy
 - Entorno nativo: clon de drone-sim en ~/drone/drone-sim con dependencias en .deps/ (fork drone-px4 en el tag fijado en drone.repos, agente XRCE v2.4.3 con wrapper, px4_msgs en workspace aparte, drone-ros clonado en ros2_ws/src/drone-ros); separado de otros proyectos, con los que comparte solo /opt/ros/jazzy. Docker/run_container.sh quedan en drone-sim/legacy (descartado)
-- CI (29/09/2026): drone-ros ejecuta build-test (colcon build + 64 tests) en cada PR; drone-sim ejecuta lint en PR y nightly (setup_native.sh completo + check_native.sh, diario y a demanda; cabe en el runner estándar: ~23 min con ccache). drone-px4 sin Actions
-- GitHub (29/09/2026, ejecutado): repos públicos en GitHub Free (nada secreto): drone-ros, drone-px4 (fork de PX4 con drop_guard como commits en la rama drone; tag de trabajo v1.17.0-1.0.0, formato exigido por el validador de versión de PX4; no es una baseline), drone-sim, drone-docs; drone-model y drone-hw cuando haya contenido; licencia Apache-2.0 (PX4 conserva BSD-3); drone.repos en drone-sim fija las versiones; main protegida con ruleset (PR + CI, historial lineal, sin aprobaciones ni bypass); commits y package.xml con el correo noreply de GitHub. Aún no hay ninguna baseline (vFASE.BASELINE.N)
+- CI (22/12/2026): drone-ros ejecuta build-test (colcon build + 156 tests) en cada PR; drone-sim ejecuta lint en PR y nightly (setup_native.sh completo + check_native.sh + escenarios S3, diario y a demanda; cabe en el runner estándar). drone-px4 sin Actions
+- GitHub (29/09/2026, ejecutado): repos públicos en GitHub Free (nada secreto): drone-ros, drone-px4 (fork de PX4 con drop_guard como commits en la rama drone; tag de trabajo v1.17.0-1.0.1 desde el 22/12/2026, formato exigido por el validador de versión de PX4; no es una baseline), drone-sim, drone-docs; drone-model y drone-hw cuando haya contenido; licencia Apache-2.0 (PX4 conserva BSD-3); drone.repos en drone-sim fija las versiones; main protegida con ruleset (PR + CI, historial lineal, sin aprobaciones ni bypass); commits y package.xml con el correo noreply de GitHub. Aún no hay ninguna baseline (vFASE.BASELINE.N)
 - La documentación se versiona en Git (drone-docs/docs) desde el 29/09/2026; los documentos vivos de Claude Docs pasan a ser copia histórica
 - DOC-10 y DOC-09 actualizados el 29/09/2026 (sin menciones al contenedor)
 - Hub de simulación = terreno de aeromodelismo de Blagnac; coordenadas pendientes (ops usa centro de Toulouse provisional); zonas de ejemplo no reales
@@ -52,7 +53,8 @@ Handoff de organización Git/GitHub: project/HANDOFF_git_github.md (ejecutado; h
 - DropGuardLogic: 38 tests, 100 % sentencias/ramas/decisiones; módulo sobre v1.17.0 (parche 15 ficheros); SITL SIH 23/24
 - El parche añade msg/DropGuardStatus.msg: px4_msgs release/1.17 no lo trae → `setup_native.sh` lo copia del msg/ del fork (drone-sim#1) y el CI de drone-ros lo descarga del tag `DRONE_PX4_REF` (v1.17.0-1.0.0)
 - En el portátil, PX4 con drop_guard arranca y publica el tópico DDS drop_guard_status (visto en el log del 29/09/2026)
-- Abiertos: valores EPH/EPV reales; algoritmo DG_ZONE_HASH (drone_core ya calcula drop_zone_hash = CRC32 canónico)
+- DG_ZONE_HASH = CRC32 canónico de la zona (`drop_zone_hash` en drone_core)
+- Abiertos: valores EPH/EPV reales
 
 ## Hito S2 (terminado 25/09/2026)
 - Paquetes: drone_core (C++ sin ROS: geo con NED↔ENU, geometría, ops YAML+GeoJSON, misiones, CRC32, herramienta drone_validate), drone_interfaces (MissionState, ActiveConfig, PayloadState, NodeHealth, HealthStatus, EnergyEstimate, MissionCommand.srv, DropPayload.action), drone_mission (MissionStateMachine pura + config_manager + mission_manager + s2.launch.py)
@@ -67,8 +69,9 @@ Handoff de organización Git/GitHub: project/HANDOFF_git_github.md (ejecutado; h
 - Software fusionado en `drone-ros` el 30/09/2026: `drone_payload` con `payload_manager` y su máquina de estados (#2), `mission_manager` pide la suelta en DROP con la acción `DropPayload` (#4) y `drone_gcs_bridge` con `pilot_confirm_bridge` (#6). CI con 156 tests
 - Cadena: `mission_manager` → `payload_manager` → `DO_GRIPPER` por DDS → `drop_guard` (PX4) → gripper simulado. La confirmación del piloto llega como `COMMAND_LONG MAV_CMD_USER_1` (31010) al componente 191 del companion, con `DG_ZONE_HASH` en `param1`/`param2` (ADR-006, ADR-010). La orden de apertura se envía una sola vez; `drop_guard` vuelve a comprobar la zona
 - `drone-sim` (#1, #2): `setup_native.sh` copia `DropGuardStatus.msg` del fork a `px4_msgs` (resuelto el bloqueo principal) y `scripts/run_s3.sh` lanza cada escenario con una simulación limpia. Detalle en `drone-sim/README_S3.md`
-- Resultado (portátil, PX4 SITL SIH, `drone-sim` en d70f510): 5 de 5 escenarios, 52 comprobaciones. `sim01_real` 15/15, `sim05` 10/10 (sin confirmación: no suelta y regresa con la carga), `sim06` 6/6 (orden forzada por DDS fuera de zona: la veta `drop_guard`), `sim07` 11/11 (carga no liberada: `NOT_RELEASED` y aviso al piloto), `abort` 10/10 (ABORT mientras espera: regreso sin abrir)
-- Límites: la confirmación la envía un script que imita a QGroundControl, no QGroundControl real; los `DG_*` los carga el script por MAVLink (en operación real los cargará el MSN, SR-MSN-003, S4); gripper y sensor de carga simulados. El `nightly` de `drone-sim` ejecuta los escenarios tras `check_native.sh` (verde 20–23/11/2026; falló el 19/11, causa sin analizar)
+- Resultado (portátil, PX4 SITL SIH, `drone-sim` en d70f510): 5 de 5 escenarios, 52 comprobaciones. `sim01_real` 15/15, `sim05` 10/10 (sin confirmación: no suelta y regresa con la carga), `sim06` 6/6 (orden forzada por DDS fuera de zona: la veta `drop_guard`), `sim07` 11/11 (carga no liberada: `NOT_RELEASED` y aviso al piloto; 12/12 desde drone-sim#3, que mide también TBD-1), `abort` 10/10 (ABORT mientras espera: regreso sin abrir)
+- Límites: la confirmación la envía un script que imita a QGroundControl, no QGroundControl real; los `DG_*` los carga el script por MAVLink (en operación real los cargará el MSN, SR-MSN-003, S4); gripper y sensor de carga simulados. El `nightly` de `drone-sim` ejecuta los escenarios tras `check_native.sh` (ver «Pruebas nocturnas»)
+- Pruebas nocturnas (22/12/2026): 6 fallos en 83 ejecuciones terminadas. 08/11 y 19/11, servidores externos. `abort` (01/11 y 16/11) y `sim05` (03/12), carrera en los temporizadores de PX4 en POSIX, solo en simulación: corregida en la rama `drone` (drone-px4#1). `sim06` (02/11), no reproducido; causa probable en la comprobación de altura de `goto()`, corregida en drone-sim#5. Los escenarios completos con ROS 2 aún no se han ejecutado con el arreglo de PX4
 
 ## Entorno nativo en el portátil (verificado 29/09/2026)
 - setup_native.sh completo sin errores; check_native.sh: 15 correctas, 0 fallidas (Ubuntu 24.04.5, Gazebo 8.15.0 = Harmonic, ROS Jazzy, SIH; 64 tests correctos; origen SIH = ops/toulouse.yaml; vehicle_status_v1 con datos, nav_state=4)
@@ -87,10 +90,11 @@ Handoff de organización Git/GitHub: project/HANDOFF_git_github.md (ejecutado; h
 - DOC-06 ICD v0.1; DOC-08 Hardware v0.1; DOC-10 Simulación v0.1 (S2 marcado terminado; §2, §6, §8 y estado actualizados a entorno nativo el 29/09/2026; estado de S3 añadido en §8)
 
 ## Preguntas abiertas
-- Coordenadas del terreno de Blagnac; GNSS FTS no u-blox; UARTs/GPIO RPi5; 868 MHz duty cycle; MAVSDK; comando MAVLink de confirmación de suelta
+- Coordenadas del terreno de Blagnac; GNSS FTS no u-blox; UARTs/GPIO RPi5; 868 MHz duty cycle; MAVSDK o pymavlink para cargar la misión (S4)
+- SR-MSN-006 y SR-FMS-003 suponen el modo Offboard, que el software no usa: decidir si se reescriben para el failsafe por pérdida del companion (S4)
 
 ## Siguiente
-- Cerrar S3: mirar por qué falló el nightly del 19/11
-- Probar la confirmación con QGroundControl real (hoy la envía un script) y cerrar los abiertos de `drop_guard` (EPH/EPV reales, `DG_ZONE_HASH`)
+- Arreglo de temporizadores: `drone.repos` ya apunta al tag `v1.17.0-1.0.1` (drone-sim#6, 22/12/2026). Queda ejecutar los escenarios completos con ese tag y actualizar `DRONE_PX4_REF` del CI de drone-ros, que sigue en `v1.17.0-1.0.0`
+- Probar la confirmación con QGroundControl real (hoy la envía un script) y fijar los EPH/EPV reales de `drop_guard`
 - Después de S3: fijar drone.repos a un commit o tag de drone-ros; coordenadas de Blagnac antes de S4; S4 = carga de misión y geofence por MAVLink (SR-MSN-003)
 - DOC-15: ADR A (ya decidido en ADR-010), B y C pendientes

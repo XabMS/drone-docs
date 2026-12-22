@@ -89,6 +89,8 @@ stateDiagram-v2
     Contingencia --> AterrizajeEmergencia: RTL no posible
 ```
 
+**Estado en S3 (22/12/2026):** el software aún no permite denegar la suelta. Si el piloto no confirma, el dron espera (120 s por defecto) y regresa con la carga; también puede ordenar ABORT. Los estados del código están en `drone-sim/README_S2.md`.
+
 Contingencias previstas: pérdida de enlace C2, pérdida o degradación de GNSS, batería baja/crítica, salida de geofence, fallo del companion computer, fallo de motor. Cada una está en DOC-04 (FHA v0.2): pérdida de C2 (FC-04), GNSS (FC-02, FC-03), batería (FC-09, FC-14), geofence (FC-08), companion (FC-15, FC-16) y motor (FC-13).
 
 ## 6. Reparto de responsabilidades a bordo
@@ -96,7 +98,7 @@ Contingencias previstas: pérdida de enlace C2, pérdida o degradación de GNSS,
 | Capa | Responsabilidad |
 | --- | --- |
 | PX4 (FMU) | Estabilización, navegación, modos de vuelo, failsafes básicos (RTL, land, geofence, batería). Debe ser seguro aunque ROS 2 caiga |
-| ROS 2 (companion) | Gestión de misión, máquina de estados, control en modo Offboard, percepción de zona de entrega, control del mecanismo de suelta, telemetría al backend |
+| ROS 2 (companion) | Gestión de misión, máquina de estados, órdenes de vuelo a PX4 (hoy `DO_REPOSITION` en modo Hold, sin Offboard), orden de suelta, telemetría al backend |
 | Puente | uXRCE-DDS (tópicos uORB ↔ ROS 2) |
 | Tierra | QGroundControl (MAVLink) para el piloto; backend para misiones |
 

@@ -6,7 +6,7 @@ Sep 25, 2026 · @Xabier
 
 Cinco reglas guían todas las decisiones de este documento; si un diseño las rompe, necesita un ADR.
 
-1. **PX4 es la autoridad final de vuelo.** ROS 2 solo propone consignas (modo Offboard o misión); PX4 las acepta o las rechaza y aplica sus propios failsafes. Protege AR-018.
+1. **PX4 es la autoridad final de vuelo.** ROS 2 solo propone consignas (hoy, órdenes `DO_REPOSITION`; no se usa Offboard); PX4 las acepta o las rechaza y aplica sus propios failsafes. Protege AR-018.
 2. **El FTS es independiente del autopiloto.** Tiene alimentación, receptor, GNSS y lógica propios, y actúa directamente sobre la potencia de los motores. Protege AR-011 y la descomposición de F6/F9.
 3. **Seguro por defecto.** Ante pérdida de enlace, de companion o de datos válidos, el sistema pasa a un estado seguro definido, sin esperar decisión humana.
 4. **Doble condición para acciones irreversibles.** La suelta de carga y el disparo del FTS necesitan dos condiciones independientes. Protege AR-007, AR-008 y AR-012.
@@ -86,7 +86,7 @@ flowchart TD
 
 ## 4. Software a bordo
 
-En PX4 se usan módulos existentes configurados por parámetros, sin modificar el código. En ROS 2 se desarrollan cinco nodos propios. Todo lo que es crítico para la seguridad del vuelo queda en PX4.
+En PX4 se usan módulos existentes configurados por parámetros más uno propio, `drop_guard` (ADR-007), en el fork `drone-px4`. En ROS 2 hay seis nodos propios previstos; cuatro ya existen (22/12/2026). Todo lo que es crítico para la seguridad del vuelo queda en PX4.
 
 **PX4 (FMU): módulos usados**
 
@@ -97,32 +97,36 @@ En PX4 se usan módulos existentes configurados por parámetros, sin modificar e
 | ekf2 | Estimación de estado y comprobaciones de integridad |
 | mc\_pos\_control / mc\_att\_control / mc\_rate\_control | Lazos de control del multirrotor |
 | battery\_status | Medida y estimación de energía |
-| payload\_deliverer | Control del mecanismo de suelta (tipo gripper) |
+| drop\_guard (propio) | Filtra la orden de suelta y mueve el gripper; sustituye a payload\_deliverer, que no se compila |
 | uxrce\_dds\_client | Puente con ROS 2 |
 | mavlink | Telemetría y comandos con QGroundControl |
 
 **ROS 2 (companion): nodos propios**
 
-| Nodo | Responsabilidad | IDAL prov. |
-| --- | --- | --- |
-| `mission_manager` | Máquina de estados del ConOps §5; carga la misión en PX4 y supervisa su ejecución; calcula la energía para volver a nivel misión | C |
-| `payload_manager` | Gestiona la suelta: espera la confirmación del piloto, comprueba el volumen de suelta y ordena a PX4 | C (ver §6) |
-| `config_manager` | Carga la configuración de la operación (YAML/GeoJSON) y sube geofence y zonas a PX4 | C |
-| `health_monitor` | Supervisa la salud del companion y de los nodos; emite el latido que PX4 vigila | C |
-| `flight_recorder` | Registro de eventos de misión (rosbag2), sincronizado con el ULog de PX4 | D |
+| Nodo | Responsabilidad | IDAL prov. | Estado |
+| --- | --- | --- | --- |
+| `mission_manager` | Máquina de estados del ConOps §5; vuela la misión por tramos con `DO_REPOSITION` y supervisa su ejecución. Pendiente: cargar la misión en PX4 (S4) y calcular la energía para volver (S6) | C | Hecho (S2–S3) |
+| `payload_manager` | Gestiona la suelta: espera la confirmación del piloto, comprueba el volumen de suelta y ordena a PX4 | C (ver §6) | Hecho (S3) |
+| `pilot_confirm_bridge` | Puente MAVLink con tierra (paquete `drone_gcs_bridge`): avisa al piloto y pasa su confirmación a `payload_manager` | C, por confirmar | Hecho (S3) |
+| `config_manager` | Carga y valida la configuración de la operación (YAML/GeoJSON) y publica su hash. Pendiente: subir geofence y zonas a PX4 (S4) | C | Hecho (S2) |
+| `health_monitor` | Supervisa la salud del companion y de los nodos; emite el latido que PX4 vigila | C | Sin empezar (S4) |
+| `flight_recorder` | Registro de eventos de misión (rosbag2), sincronizado con el ULog de PX4 | D | Sin empezar |
 
 ```mermaid
 flowchart LR
     CFG[config_manager] --> MM[mission_manager]
     MM --> PM[payload_manager]
+    QGC[Piloto<br/>QGroundControl] <-->|MAVLink| BR[pilot_confirm_bridge]
+    BR -->|confirmación| PM
     HM[health_monitor] --> MM
     MM <-->|uXRCE-DDS| PX4[PX4]
     PM -->|orden de suelta| PX4
+    PM -.->|estado de la suelta| BR
     HM -->|latido| PX4
     MM --> FR[flight_recorder]
 ```
 
-**Nodos con ciclo de vida (lifecycle):** todos, para que el arranque y la parada sean deterministas y `health_monitor` pueda detectar nodos inactivos.
+**Nodos con ciclo de vida (lifecycle):** previsto para todos en S4 (hoy son nodos normales), para que el arranque y la parada sean deterministas y `health_monitor` pueda detectar nodos inactivos.
 
 **Autoridad en la suelta:** `payload_manager` pide la suelta, pero el volumen de suelta también se comprueba en PX4, con un módulo propio, drop\_guard, que filtra la orden al gripper (ADR-007). Así un fallo del companion no puede soltar la carga donde no toca. La zona de suelta llega a drop\_guard por parámetros cargados y verificados en prevuelo, bloqueados mientras el dron está armado: el companion no puede cambiarla en vuelo. Ambos miembros usan la posición del EKF2 de PX4, que es un modo común a justificar en la CCA (su fallo es FC-02).
 
