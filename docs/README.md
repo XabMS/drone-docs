@@ -1,6 +1,6 @@
 # Documentación del dron de reparto urbano (ROS 2 + PX4)
 
-Exportación de la documentación existente a fecha 29/09/2026 (versión v0.1, borradores). Los originales se redactaron como documento vivo en Claude Docs; a partir de aquí, la fuente de verdad es este repositorio.
+Documentación del proyecto, en borrador. Se exportó de Claude Docs el 29/09/2026 y desde entonces la fuente de verdad es este repositorio. Última revisión contra el código: 22/12/2026.
 
 | Fichero | Contenido |
 | --- | --- |

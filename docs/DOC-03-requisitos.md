@@ -102,6 +102,8 @@ Las hipótesis se validan igual que los requisitos (Planes §3). Si una resulta 
 
 ## 4. Estructura en Doorstop
 
+**Estado:** previsto, sin crear. Hoy la fuente de los requisitos es este documento.
+
 Cada nivel de requisitos es un documento de Doorstop dentro del repo `drone-docs`, con un fichero YAML por elemento y enlaces al padre. Así `doorstop` valida automáticamente que no haya requisitos huérfanos.
 
 ```mermaid
@@ -123,11 +125,11 @@ En Doorstop cada documento tiene un solo documento padre. Por eso AR cuelga de F
 ```bash
 pip install doorstop==<versión fijada>
 cd drone-docs
-doorstop create FUN ./reqs/fun --sep -
-doorstop create FC ./reqs/fc --sep - --digits 2
-doorstop create AR ./reqs/ar --parent FUN --sep - --digits 3
-doorstop create SR ./reqs/sr --parent AR --sep - --digits 3
-doorstop create AS ./reqs/as --sep - --digits 3
+doorstop create FUN ./requirements/fun --sep -
+doorstop create FC ./requirements/fc --sep - --digits 2
+doorstop create AR ./requirements/ar --parent FUN --sep - --digits 3
+doorstop create SR ./requirements/sr --parent AR --sep - --digits 3
+doorstop create AS ./requirements/as --sep - --digits 3
 doorstop add AR
 doorstop link AR-001 FUN-005
 doorstop            # valida el árbol
@@ -178,6 +180,8 @@ Son 45 requisitos repartidos en los 8 sistemas de DOC-05; todo AR tiene al menos
 | --- | --- | --- | --- | --- |
 | SR-MSN-011-D | El MSN comparará la consigna de PX4 (position\_setpoint\_triplet) con su objetivo y pasará a CONTINGENCY, sin volver a mandar órdenes, si difieren durante más de 1 s una vez confirmada la orden. | AR-017 | C | T (SIM-19) |
 | SR-MSN-012-D | El MSN no exigirá el home de PX4 antes del inicio y esperará a recibirlo tras el armado antes de ordenar el despegue. | AR-006 | C | T |
+
+**Estado de implementación (22/12/2026, S3):** en `drone-ros` están SR-MSN-001, SR-MSN-002, SR-MSN-011-D y SR-MSN-012-D. SR-MSN-004 se cubre de forma provisional con un límite de longitud de ruta (`max_route_m`). SR-MSN-003, 005 y 007 a 010 están pendientes. SR-MSN-006 y SR-FMS-003 suponen el modo Offboard, que el software no usa: hay que decidir si se reescriben para el failsafe por pérdida del companion previsto en S4.
 
 Motivo de SR-MSN-011-D: la Pausa de QGroundControl no cambia el modo de PX4, así que vigilar solo el modo no detecta la intervención del piloto. Motivo de SR-MSN-012-D: PX4 publica home\_position solo cuando cambia y el mensaje se pierde si el agente DDS conecta después.
 

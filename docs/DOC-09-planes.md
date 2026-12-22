@@ -76,7 +76,7 @@ Cada requisito lleva: texto ("El sistema deberá…"), justificación, padre, DA
 | Modelado | Eclipse Papyrus con SysML 1.6 (versión fijada) para arquitectura y diagramas de estados |
 | Requisitos y trazabilidad | Git + ficheros YAML/Markdown + Doorstop (versión fijada; un fichero YAML por requisito) |
 | Desarrollo | Ubuntu 24.04, ROS 2 Jazzy, PX4 v1.17, Gazebo Harmonic, colcon |
-| Integración continua | GitHub Actions: build, tests unitarios, análisis estático, SITL en el runner con el mismo script de instalación nativa |
+| Integración continua | GitHub Actions: build y tests unitarios en cada PR de `drone-ros`, lint en `drone-sim` y SITL cada noche con el script de instalación nativa. Pendiente: análisis estático y medida de cobertura |
 | Tierra | QGroundControl |
 
 ## 2. Plan del programa de seguridad
@@ -166,11 +166,11 @@ Todo lo que define el sistema vive en Git y se congela en baselines ligadas a la
 | Repositorio | Contenido | Control |
 | --- | --- | --- |
 | `drone-docs` | Documentos DOC-xx, requisitos (YAML), matrices de trazabilidad, actas de revisión | CC1 |
-| `drone-model` | Modelo SysML, árboles de fallos | CC1 |
+| `drone-model` (sin crear) | Modelo SysML, árboles de fallos | CC1 |
 | `drone-ros` | Workspace ROS 2: paquetes de misión, carga útil, interfaces, launch | CC1 |
-| `drone-px4` | Fork o submódulo de PX4 fijado a un tag + ficheros de parámetros y airframe | CC1 |
-| `drone-sim` | Mundos Gazebo (Toulouse), modelos, escenarios de prueba | CC2 |
-| `drone-hw` | Lista de materiales, esquemas, CAD del soporte de carga y del FTS | CC1 |
+| `drone-px4` | Fork de PX4 v1.17.0 con `drop_guard` en la rama `drone`, fijado por tag; los ficheros de parámetros y airframe se añadirán con el hardware | CC1 |
+| `drone-sim` | Instalación nativa, `drone.repos` con las versiones fijadas, escenarios de prueba; mundos y modelos de Gazebo, cuando existan | CC2 |
+| `drone-hw` (sin crear) | Lista de materiales, esquemas, CAD del soporte de carga y del FTS | CC1 |
 
 CC1 = control completo (baseline, cambios con informe de problema). CC2 = versionado sin proceso formal de cambio.
 
@@ -189,7 +189,7 @@ CC1 = control completo (baseline, cambios con informe de problema). CC2 = versio
 
 **Parámetros de PX4:** son configuración, no ajustes sueltos. El fichero de parámetros de cada vuelo se exporta, se compara con la baseline y se archiva con el log (ULog) del vuelo.
 
-**Versiones fijadas:** PX4, ROS 2, Gazebo, Micro XRCE-DDS Agent y SO se fijan por versión exacta, en el script de instalación nativa, versionado en Git.
+**Versiones fijadas:** PX4, ROS 2, Gazebo, Micro XRCE-DDS Agent y SO se fijan por versión exacta, en el script de instalación nativa y en `drone.repos` (`drone-sim`). Excepción actual: `drone-ros` sigue en `main` y `px4_msgs` en la rama `release/1.17`; hay que fijarlos antes de la primera baseline.
 
 ## 6. Plan de aseguramiento de proceso
 
