@@ -117,7 +117,7 @@ Tabla de cruce (SORA 2.5, tabla 7):
 
 En ciudad, si no se consigue bajar de ARC-c, el mínimo es SAIL IV aunque se acepte M1(A).
 
-**Escenario de referencia propuesto: E1** para el primer ensayo real y E4 bis para el estudio en simulación.
+**Escenario de referencia: E1** para el primer ensayo real de suelta, en campo fuera de la CTR de Blagnac (decidido por Xabier el 22/12/2026). Para el estudio en simulación se propone E4 bis.
 
 ## 5. Contención
 
@@ -245,7 +245,7 @@ El Reglamento (UE) 2021/664 solo obliga dentro de un espacio U-space designado. 
 
 ## 9. Cambios propuestos en otros documentos
 
-**Nada de esto está aplicado.** Cada punto necesita su petición de cambio (DOC-09 §5).
+**Solo está decidido R-7; el resto no está aplicado.** Cada punto pendiente necesita su petición de cambio (DOC-09 §5).
 
 | ID | Propuesta | Afecta a |
 | --- | --- | --- |
@@ -255,11 +255,11 @@ El Reglamento (UE) 2021/664 solo obliga dentro de un espacio U-space designado. 
 | R-4 | Ampliar AS-006: en Toulouse la CTR cubre también el centro, no solo el entorno del aeropuerto | DOC-03 |
 | R-5 | ADR para revisar los DAL (§8.1) | DOC-03 §1, DOC-05 §6 |
 | R-6 | Severidad dependiente del escenario (§8.1) | DOC-04 |
-| R-7 | Elegir terreno de ensayo fuera de la CTR para la suelta | DOC-09 §7, D2 |
+| R-7 | Terreno de ensayo de la suelta fuera de la CTR de Blagnac. **Decidido el 22/12/2026**; falta elegir el terreno | DOC-09 §7 |
 
 ## 10. Camino hasta el primer ensayo de suelta
 
-1. Decidir el terreno (R-7) y medir allí distancias, densidad y espacio aéreo en Géoportail.
+1. Buscar un terreno fuera de la CTR (R-7) y medir allí distancias, densidad y espacio aéreo en Géoportail.
 2. Volar sin soltar en categoría abierta A3, a la vista.
 3. Escribir DOC-12 con los OSO de §8.2.
 4. Fijar TBD-5, TBD-6 y el tamaño de la zona controlada (§5).
@@ -270,7 +270,7 @@ El Reglamento (UE) 2021/664 solo obliga dentro de un espacio U-space designado. 
 ## 11. Puntos abiertos y fuentes
 
 - **PA-REG-01.** Leer en Légifrance la redacción vigente de los artículos 4 a 8 y del anexo I del decreto del 3 de diciembre de 2020. No se pudo abrir; las distancias y el límite de 50 m salen de la copia de una prefectura (texto inicial de 2020), y el decreto se modificó en diciembre de 2025.
-- **PA-REG-02.** Preguntar al club: distancia a las pistas, protocolo con la torre, altura, multirrotores, vuelo automático y suelta de ≤500 g. Las coordenadas del terreno siguen pendientes.
+- **PA-REG-02.** Elegir el terreno fuera de la CTR y anotar sus coordenadas. Si es de un club, preguntar por la altura, los multirrotores, el vuelo automático y la suelta de ≤500 g.
 - **PA-REG-03.** Densidad máxima real de las rutas con la malla de población del INSEE (cierra también PA-03 de DOC-04).
 - **PA-REG-04.** Preguntar a la DSAC cómo quiere que se trate la suelta en el análisis (§5.1) y si las PDRA G01 y G02 la admiten.
 - **PA-REG-05.** Leer el texto oficial de la ED Decision 2026/010/R; la fecha de fin de SORA 2.0 y los cambios de las PDRA salen de una fuente secundaria.
