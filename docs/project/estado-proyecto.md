@@ -83,6 +83,7 @@ Handoff de organización Git/GitHub: project/HANDOFF_git_github.md (ejecutado; h
 ## Documentos
 - DOC-03: AR-001..AR-020 (+ AR-021..029 propuestos desde la FHA v0.2 y DOC-15, 30/09/2026), AS-001..006, TBD-1..9 (TBD-1 fijado en 5 s el 23/11/2026, provisional); SR v0.1: 45 + 2 derivados
 - DOC-01 (ConOps) y DOC-04 (FHA v0.2, FC-01..FC-20) extraídos del índice a ficheros propios el 30/09/2026. FC-13 (motor) y FC-14 (batería) incumplen el objetivo de fallo simple del MOC Light-UAS.2510 por diseño (PA-01); objetivos del MOC sin cotejar con el texto oficial (PA-02)
+- DOC-02 (regulatorio y SORA, borrador v0.1, 22/12/2026): ensayo de suelta a la vista en campo, SAIL II; el mismo en Blagnac, SAIL IV o más sin acuerdo con el control aéreo; ciudad, SAIL III a V. Decidido el 22/12/2026: el primer ensayo real de suelta será en campo fuera de la CTR de Blagnac (terreno por elegir). Propuestas R-1 a R-6 sin aplicar y puntos PA-REG-01 a 07 abiertos
 - DOC-15 (seguridad de la información, 30/09/2026): PX4 v1.17.0 no implementa la firma de MAVLink 2; acepta terminación de vuelo, desarme forzado y `PARAM_SET` sin comprobar origen ni armado; `drop_guard` no conoce la confirmación del piloto (la exige solo `payload_manager`). Requisitos SR-SEC-001..013 propuestos; ADR A, B y C pendientes
 - DOC-06 ICD v0.1; DOC-08 Hardware v0.1; DOC-10 Simulación v0.1 (S2 marcado terminado; §2, §6, §8 y estado actualizados a entorno nativo el 29/09/2026; estado de S3 añadido en §8)
 

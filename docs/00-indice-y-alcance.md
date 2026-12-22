@@ -15,7 +15,7 @@ Son 15 documentos en 4 fases; los 5 primeros son los que hay que cerrar antes de
 | ID | Documento | Qué contiene | Referencia | Fase |
 | --- | --- | --- | --- | --- |
 | [DOC-01](DOC-01-conops.md) | ConOps (Concepto de operación) y análisis funcional F1–F11 | Misión, actores, escenario urbano, modos de operación, nivel de autonomía, flujo de una entrega | IEEE 1362 / ISO 29148 | 1. Definición |
-| DOC-02 | Análisis regulatorio y SORA | Categoría EASA (Specific), SORA 2.5: GRC/ARC, SAIL, OSOs, U-space, requisitos nacionales (DGAC / AESA) | Reg. UE 2019/947, 2019/945, 2021/664 | 1. Definición |
+| [DOC-02](DOC-02-regulatorio-sora.md) | Análisis regulatorio y SORA | Categoría EASA (Specific), SORA 2.5: GRC/ARC, SAIL, OSOs, U-space, requisitos nacionales (DGAC / AESA) | Reg. UE 2019/947, 2019/945, 2021/664 | 1. Definición |
 | [DOC-03](DOC-03-requisitos.md) | Especificación de requisitos del sistema (SRS) | Requisitos funcionales, prestaciones, seguridad, entorno, interfaces; con ID y método de verificación | ISO 29148 / ARP4754A | 1. Definición |
 | [DOC-04](DOC-04-fha.md) | Evaluación de seguridad (FHA + PSSA ligera); hoy solo la FHA v0.2 | Condiciones de fallo, severidad, contingencias (pérdida de enlace, GNSS, batería, motor), geofencing, paracaídas/FTS | ARP4761A / SORA | 1. Definición |
 | DOC-05 | Arquitectura del sistema (SAD) | Descomposición HW/SW, reparto PX4 ↔ ROS 2, estación de tierra, nube/flota, diagramas de bloques y de despliegue | ARP4754A / SysML | 2. Diseño |
